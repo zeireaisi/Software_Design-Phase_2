@@ -1,0 +1,695 @@
+
+\documentclass[11pt,a4paper]{article}
+
+% Compile with pdfLaTeX
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\definecolor{navy}{RGB}{24,54,92}
+\definecolor{lightblue}{RGB}{232,240,248}
+\definecolor{codegray}{RGB}{247,247,247}
+\definecolor{darkgreen}{RGB}{30,100,70}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=navy,
+  pdftitle={Software Design Project - Phase 2},
+  pdfauthor={Dorsa Nasiri and Zeynab Raeisi}
+}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Software Design Principles}
+\rhead{\small Phase 2}
+\cfoot{\thepage}
+\setlength{\headheight}{14pt}
+
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{0.7em}{}
+
+\lstdefinestyle{java}{
+  language=Java,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{navy}\bfseries,
+  commentstyle=\color{darkgreen}\itshape,
+  stringstyle=\color{red!60!black},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  stepnumber=1,
+  numbersep=8pt,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{black!20},
+  backgroundcolor=\color{codegray},
+  showstringspaces=false,
+  tabsize=4,
+  columns=fullflexible
+}
+\lstdefinestyle{textcode}{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{codegray},
+  showstringspaces=false
+}
+
+\tikzset{
+  classbox/.style={draw=navy, rounded corners=2pt, fill=lightblue,
+    align=left, font=\scriptsize, inner sep=5pt, text width=3.1cm},
+  layerbox/.style={draw=navy, rounded corners=3pt, fill=lightblue,
+    align=center, minimum width=3.4cm, minimum height=0.9cm, font=\small},
+  nodebox/.style={draw=black!65, rounded corners=3pt, fill=gray!8,
+    align=center, minimum width=3cm, minimum height=0.9cm, font=\small},
+  relation/.style={-{Latex[length=2mm]}, thick, draw=navy},
+  dependency/.style={-{Latex[length=2mm]}, dashed, thick, draw=darkgreen}
+}
+
+\begin{document}
+
+% ---------------- COVER ----------------
+\begin{titlepage}
+  \centering
+  \vspace*{1.1cm}
+  {\Large\bfseries Amirkabir University of Technology\par}
+  \vspace{0.35cm}
+  {\large Faculty of Mathematics and Computer Science\par}
+  \vspace{1.2cm}
+  {\Large Software Design Principles\par}
+  \vspace{0.7cm}
+  {\huge\bfseries Project Report\par}
+  \vspace{0.25cm}
+  {\LARGE\bfseries Phase 2\par}
+  \vspace{1.1cm}
+  \begin{tikzpicture}
+    \node[draw=navy, fill=lightblue, rounded corners=5pt,
+      minimum width=10cm, minimum height=1.25cm, align=center]
+      {\Large\bfseries Online Shop Management System};
+  \end{tikzpicture}
+  \vfill
+  \begin{tabular}{>{\bfseries}p{4cm}p{7cm}}
+    Course instructor: & Hanieh Fallah\\[0.35cm]
+    Student: & Dorsa Nasiri\\
+    Student ID: & 40233076\\[0.2cm]
+    Student: & Zeynab Raeisi\\
+    Student ID: & 40211084\\[0.35cm]
+    Semester: & First Semester, 1405\\
+    Faculty: & Mathematics and Computer Science\\
+  \end{tabular}
+  \vfill
+  {\large November 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ---------------- INTRODUCTION ----------------
+\section{Introduction}
+
+This report presents the second phase of the Online Shop Management System project.
+The first phase described the main user stories, the domain model, and a Java
+implementation with a layered structure. The system is a small command-line
+application. It supports user registration and login, product browsing, cart
+management, order creation, order payment status, order cancellation, and basic
+administrative operations.
+
+The purpose of this phase is to examine the implementation, describe its
+architecture with UML diagrams, and evaluate its design in relation to the
+SOLID principles. The diagrams in this report are based on the Java source code
+provided for Phase 1. Where a design improvement is discussed, it is identified
+as a recommendation rather than as an already completed code change.
+
+\subsection{Project Scope}
+
+The current implementation is an in-memory application. Users, products,
+shopping carts, and orders are stored in Java collections while the program is
+running. There is no database or external payment gateway in this version.
+Therefore, closing the application removes the data created during that run.
+
+The application has three main packages:
+\begin{itemize}[leftmargin=1.5em]
+  \item \texttt{model}: domain entities, value objects, and enumerations.
+  \item \texttt{service}: application operations and in-memory data management.
+  \item \texttt{cli}: the text-based user interface.
+\end{itemize}
+
+\subsection{Main Features}
+
+\begin{enumerate}[leftmargin=1.7em]
+  \item Register a customer or create an administrator account.
+  \item Log in using a username and password.
+  \item Browse the available products.
+  \item Add products to a shopping cart, update quantities, remove items, or clear the cart.
+  \item Check out after providing a shipping address and confirming stock availability.
+  \item View orders, change a pending order to paid, or cancel a pending order.
+  \item Allow an administrator to add products and view all orders.
+\end{enumerate}
+
+\section{System Architecture}
+
+The implementation follows a simple layered architecture. The command-line
+interface receives user input and calls service classes. The service classes
+coordinate the main use cases and work with objects in the model package.
+The model package contains the business data and some domain rules.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=1.15cm]
+  \node[layerbox] (main) {Main};
+  \node[layerbox, below=of main] (cli) {Presentation Layer\\\texttt{ConsoleApp}};
+  \node[layerbox, below left=1.1cm and 1.4cm of cli] (services)
+    {Service Layer\\\texttt{UserService}\\\texttt{ProductService}\\\texttt{OrderService}};
+  \node[layerbox, below right=1.1cm and 1.4cm of cli] (model)
+    {Domain Layer\\\texttt{User}, \texttt{Product}, \texttt{Cart}\\
+     \texttt{Order}, \texttt{Address}, \texttt{OrderItem}};
+  \draw[relation] (main) -- (cli);
+  \draw[relation] (cli) -- (services);
+  \draw[relation] (services) -- (model);
+\end{tikzpicture}
+\caption{High-level layered architecture of the current implementation.}
+\end{figure}
+
+The \texttt{Main} class creates the service objects, adds sample users and
+products, and starts the console application. The services use repository interfaces, whose current implementations are located in \texttt{repository.memory}. The \texttt{ConsoleApp} class
+handles menus, input, output, and the current user's session. The service
+classes perform operations such as registration, product lookup, checkout,
+and order management.
+
+\section{UML Models}
+
+The following diagrams describe the implementation included in the first
+phase. They are intended to be read together: the class diagram shows the
+static structure, the object diagram gives one example state, the activity
+diagram shows the checkout process, and the component and deployment diagrams
+show the software organization and runtime environment.
+
+\subsection{Class Diagram}
+
+The class diagram includes the main domain classes, application services, and repository abstractions introduced during Phase 2.
+\texttt{Address} is a value object. \texttt{OrderItem} is used as a line item
+in both a cart and an order. The enumerations define the available user roles
+and order states.
+
+\begin{figure}[p]
+\centering
+\begin{tikzpicture}[node distance=0.55cm and 0.65cm, scale=0.88, transform shape]
+\node[classbox] (user) {\textbf{User}\\\rule{\linewidth}{0.3pt}\\- id: String\\- username: String\\- password: String\\- email: String\\- role: UserRole\\- address: Address\\\rule{\linewidth}{0.3pt}\\+ matchesPassword()\\+ isAdmin()\\+ changeAddress()};
+\node[classbox, right=of user] (address) {\textbf{Address}\\\rule{\linewidth}{0.3pt}\\- street: String\\- city: String\\- zipCode: String\\- country: String\\\rule{\linewidth}{0.3pt}\\+ format()\\+ equals()\\+ hashCode()};
+\node[classbox, below=of user] (cart) {\textbf{Cart}\\\rule{\linewidth}{0.3pt}\\- id: String\\- userId: String\\- items: List<OrderItem>\\\rule{\linewidth}{0.3pt}\\+ addItem()\\+ removeItem()\\+ updateQuantity()\\+ calculateTotal()\\+ clear()};
+\node[classbox, right=of cart] (orderitem) {\textbf{OrderItem}\\\rule{\linewidth}{0.3pt}\\- productId: String\\- productName: String\\- unitPrice: double\\- quantity: int\\\rule{\linewidth}{0.3pt}\\+ getSubtotal()\\+ withQuantity()};
+\node[classbox, below=of cart] (order) {\textbf{Order}\\\rule{\linewidth}{0.3pt}\\- id: String\\- userId: String\\- items: List<OrderItem>\\- shippingAddress: Address\\- total: double\\- createdAt: LocalDateTime\\- status: OrderStatus\\\rule{\linewidth}{0.3pt}\\+ markPaid()\\+ cancel()\\+ belongsTo()};
+\node[classbox, right=of order] (product) {\textbf{Product}\\\rule{\linewidth}{0.3pt}\\- id: String\\- name: String\\- description: String\\- price: double\\- stock: int\\\rule{\linewidth}{0.3pt}\\+ hasStock()\\+ decreaseStock()\\+ increaseStock()};
+\node[classbox, below=of order] (userservice) {\textbf{UserService}\\\rule{\linewidth}{0.3pt}\\- usersById: Map\\- usersByUsername: Map\\\rule{\linewidth}{0.3pt}\\+ register()\\+ login()\\+ findById()};
+\node[classbox, right=of userservice] (productservice) {\textbf{ProductService}\\\rule{\linewidth}{0.3pt}\\- products: Map\\\rule{\linewidth}{0.3pt}\\+ addProduct()\\+ listProducts()\\+ findById()};
+\node[classbox, right=of productservice] (orderservice) {\textbf{OrderService}\\\rule{\linewidth}{0.3pt}\\- cartService: CartService\\- orders: OrderRepository\\- userService: UserAccess\\- productService: ProductCatalog\\\rule{\linewidth}{0.3pt}\\+ addToCart()\\+ checkout()\\+ payOrder()\\+ cancelOrder()\\+ listOrdersByUser()};
+\node[classbox, below=of userservice] (enums) {\textbf{Enumerations}\\\rule{\linewidth}{0.3pt}\\UserRole:\\ CUSTOMER, ADMIN\\[2pt]OrderStatus:\\ PENDING, PAID, CANCELLED};
+
+\draw[relation] (user) -- node[above,font=\tiny]{has 0..1} (address);
+\draw[relation] (cart) -- node[above,font=\tiny]{contains 0..*} (orderitem);
+\draw[relation] (order) -- node[above,font=\tiny]{contains 1..*} (orderitem);
+\draw[relation] (order) -- (address);
+\draw[dependency] (cart) -- (product);
+\draw[dependency] (orderservice) -- (userservice);
+\draw[dependency] (orderservice) -- (productservice);
+\draw[dependency] (userservice) -- (user);
+\draw[dependency] (productservice) -- (product);
+\draw[dependency] (orderservice) -- (order);
+\draw[dependency] (userservice) -- (enums);
+\end{tikzpicture}
+\caption{Main classes and their relationships. Some constructors and simple getters are omitted to keep the diagram readable.}
+\end{figure}
+
+\subsection{Object Diagram}
+
+This object diagram gives an example of a possible runtime state. It is an
+illustrative snapshot, not a record extracted from a real database. In this
+example, customer \texttt{alice} has a cart containing one laptop and one mouse.
+The quantities and prices match the sample products created by the
+\texttt{Main.seed} method.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=1.1cm and 1.5cm]
+\node[nodebox] (u) {\textbf{alice:User}\\id = U2\\role = CUSTOMER};
+\node[nodebox, right=of u] (a) {\textbf{home:Address}\\city = Tehran\\country = Iran};
+\node[nodebox, below=of u] (c) {\textbf{cart:Cart}\\id = C1\\userId = U2};
+\node[nodebox, right=of c] (i1) {\textbf{item1:OrderItem}\\product = P1\\quantity = 1\\unitPrice = 999.00};
+\node[nodebox, below=of i1] (i2) {\textbf{item2:OrderItem}\\product = P2\\quantity = 1\\unitPrice = 25.50};
+\draw[relation] (u) -- (a);
+\draw[relation] (u) -- (c);
+\draw[relation] (c) -- (i1);
+\draw[relation] (c) -- (i2);
+\end{tikzpicture}
+\caption{Example object snapshot for a customer's shopping cart.}
+\end{figure}
+
+The total value of this example cart is 1024.50. The diagram demonstrates
+that a cart belongs to one user and contains one or more order-item objects.
+The item stores a product identifier and a price snapshot; it does not hold
+a direct reference to the \texttt{Product} object.
+
+\subsection{Activity Diagram: Checkout}
+
+The checkout operation is implemented in \texttt{OrderService.checkout}.
+The service first finds the user and cart, checks that the cart is not empty,
+checks that a shipping address exists, and verifies stock for every item.
+Only after these checks does it decrease stock, create the order, store it,
+and clear the cart.
+
+\begin{figure}[p]
+\centering
+\begin{tikzpicture}[node distance=0.55cm, scale=0.72, transform shape]
+\node[draw, circle, fill=black, minimum size=7pt] (start) {};
+\node[draw, rounded corners, fill=lightblue, below=of start, text width=4cm, align=center] (load)
+  {Find user and get or create cart};
+\node[draw, diamond, aspect=2.2, fill=yellow!15, below=of load, text width=2.6cm, align=center] (empty)
+  {Is cart empty?};
+\node[draw, rounded corners, fill=red!8, below left=0.8cm and 1.8cm of empty, text width=2.6cm, align=center] (emptyerr)
+  {Return error: cart is empty};
+\node[draw, diamond, aspect=2.2, fill=yellow!15, below right=0.8cm and 1.8cm of empty, text width=2.8cm, align=center] (address)
+  {Does user have address?};
+\node[draw, rounded corners, fill=red!8, below left=0.8cm and 1.7cm of address, text width=2.8cm, align=center] (addrerr)
+  {Return error: address required};
+\node[draw, rounded corners, fill=lightblue, below right=0.8cm and 1.5cm of address, text width=3.2cm, align=center] (stock)
+  {Check stock for every cart item};
+\node[draw, diamond, aspect=2.2, fill=yellow!15, below=of stock, text width=2.8cm, align=center] (enough)
+  {Is stock sufficient?};
+\node[draw, rounded corners, fill=red!8, below left=0.8cm and 1.5cm of enough, text width=2.7cm, align=center] (stockerr)
+  {Return error: insufficient stock};
+\node[draw, rounded corners, fill=lightblue, below right=0.8cm and 1.4cm of enough, text width=3.2cm, align=center] (decrease)
+  {Decrease stock for each item};
+\node[draw, rounded corners, fill=lightblue, below=of decrease, text width=3.2cm, align=center] (create)
+  {Create and store the order};
+\node[draw, rounded corners, fill=lightblue, below=of create, text width=3.2cm, align=center] (clear)
+  {Clear the shopping cart};
+\node[draw, circle, double, fill=black, below=of clear, minimum size=7pt] (end) {};
+\draw[relation] (start) -- (load);
+\draw[relation] (load) -- (empty);
+\draw[relation] (empty) -- node[left,font=\scriptsize]{Yes} (emptyerr);
+\draw[relation] (empty) -- node[right,font=\scriptsize]{No} (address);
+\draw[relation] (address) -- node[left,font=\scriptsize]{No} (addrerr);
+\draw[relation] (address) -- node[right,font=\scriptsize]{Yes} (stock);
+\draw[relation] (stock) -- (enough);
+\draw[relation] (enough) -- node[left,font=\scriptsize]{No} (stockerr);
+\draw[relation] (enough) -- node[right,font=\scriptsize]{Yes} (decrease);
+\draw[relation] (decrease) -- (create);
+\draw[relation] (create) -- (clear);
+\draw[relation] (clear) -- (end);
+\end{tikzpicture}
+\caption{Checkout activity based on the current service implementation.}
+\end{figure}
+
+\subsection{Component Diagram}
+
+The application is organized into components corresponding to its packages.
+The CLI depends on the service layer. The service layer uses model objects.
+The \texttt{Main} component is the composition point: it creates the services
+and passes them to the console application.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=1.25cm and 1.5cm]
+\node[nodebox, minimum width=3.2cm, minimum height=1.2cm] (main)
+  {\textbf{Main}\\Application startup\\and sample data};
+\node[nodebox, below left=of main, minimum width=3.7cm, minimum height=1.4cm] (cli)
+  {\textbf{CLI Component}\\ConsoleApp\\Menus and input/output};
+\node[nodebox, below right=of main, minimum width=4.2cm, minimum height=1.4cm] (services)
+  {\textbf{Service Component}\\UserService\\ProductService\\OrderService};
+\node[nodebox, below=2cm of services, minimum width=4.2cm, minimum height=1.4cm] (model)
+  {\textbf{Model Component}\\User, Product, Cart, Order\\Address, OrderItem, enums};
+\draw[relation] (main) -- (cli);
+\draw[relation] (main) -- (services);
+\draw[relation] (cli) -- (services);
+\draw[relation] (services) -- (model);
+\end{tikzpicture}
+\caption{Component-level view of the application.}
+\end{figure}
+
+\subsection{Deployment Diagram}
+
+The current project is a single-process Java command-line application. It
+does not require a web server or a separate database server. The user interacts
+with the application through a terminal. The Java Virtual Machine runs the
+application, and the in-memory collections hold data during execution.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=1.0cm]
+\node[nodebox, minimum width=3.5cm] (user) {\textbf{User}\\Keyboard and terminal};
+\node[draw, rounded corners=4pt, fill=lightblue, inner sep=12pt,
+      below=of user, minimum width=9.5cm, minimum height=5.0cm] (host) {};
+\node[font=\small\bfseries, anchor=north] at ([yshift=-3pt]host.north)
+  {Computer / Operating System};
+\node[nodebox, minimum width=7.5cm, below=0.8cm of host.north] (jvm)
+  {\textbf{Java Virtual Machine}\\Runs the application};
+\node[nodebox, below left=0.7cm and 0.4cm of jvm, minimum width=3.2cm] (app)
+  {\textbf{Shop Application}\\Main + ConsoleApp};
+\node[nodebox, below right=0.7cm and 0.4cm of jvm, minimum width=3.2cm] (memory)
+  {\textbf{In-memory data}\\Users, products, carts, orders};
+\draw[relation] (user) -- node[right,font=\scriptsize]{console input/output} (jvm);
+\draw[relation] (jvm) -- (app);
+\draw[relation] (app) -- (memory);
+\end{tikzpicture}
+\caption{Deployment view of the current command-line version.}
+\end{figure}
+
+\section{Review of the SOLID Principles}
+
+The source code was reviewed using the five SOLID principles. The purpose of
+this section is to identify the current design choices and the changes that
+would make the system easier to maintain and extend. Not every principle has
+a clear violation in every part of the current code; the comments below
+distinguish existing strengths from areas that could be improved.
+
+\subsection{Single Responsibility Principle (SRP)}
+
+The Single Responsibility Principle states that a class should have one main
+reason to change.
+
+Several model classes have relatively focused responsibilities. For example,
+\texttt{Address} stores and validates address data, while \texttt{OrderItem}
+represents one product line in a cart or order. These classes are reasonably
+small and cohesive.
+
+There are, however, classes with more than one kind of responsibility:
+\begin{itemize}[leftmargin=1.5em]
+  \item \texttt{ConsoleApp} manages menus, reads and parses input, prints
+  results, handles the current session, and coordinates service calls.
+  A change in menu presentation or input handling can require changes to
+  the same class.
+  \item \texttt{OrderService} manages carts and orders, checks permissions,
+  checks product stock, updates inventory, and coordinates checkout.
+  These tasks are related to ordering, but the class has become a central
+  place for several business responsibilities.
+\end{itemize}
+
+A reasonable improvement is to separate console input/output from menu
+coordination, and to move inventory reservation or stock restoration into a
+dedicated inventory service. Order creation and order status management can
+remain in an order-focused service.
+
+\subsection{Open/Closed Principle (OCP)}
+
+The Open/Closed Principle means that a system should allow new behavior to be
+added with limited changes to existing, stable code.
+
+The revised code introduces the \texttt{PaymentProcessor} interface. \texttt{OrderService} uses this contract instead of calling the order status method directly. The current \texttt{StatusOnlyPaymentProcessor} implementation changes the order status to paid and is suitable for the in-memory course project. A card or wallet processor can be added later as another implementation without changing the order service. No real bank or payment gateway is connected.
+
+\subsection{Liskov Substitution Principle (LSP)}
+
+The Liskov Substitution Principle requires an object of a subtype to be usable
+where an object of its parent type is expected, without breaking the expected
+behavior.
+
+The revised implementation uses interface-based substitution. \texttt{StatusOnlyPaymentProcessor} implements the \texttt{PaymentProcessor} contract. Future processors can replace it through the same interface, provided they preserve the contract: process the supplied order or report a clear failure, without silently leaving it in an inconsistent state. The current project does not require a class inheritance hierarchy.
+
+\subsection{Interface Segregation Principle (ISP)}
+
+The Interface Segregation Principle says that clients should not be forced to
+depend on methods they do not use.
+
+The revised code introduces small interfaces such as \texttt{UserAccess} and \texttt{ProductCatalog}. These interfaces expose only the operations needed by order and cart processing. This keeps clients from depending on unrelated registration, administration, or product-creation operations.
+
+For example, a product-reading client may only need methods for listing and
+finding products. It should not need access to product-creation operations
+reserved for administrators.
+
+\subsection{Dependency Inversion Principle (DIP)}
+
+The Dependency Inversion Principle states that high-level policy should not
+depend directly on low-level implementation details. Both should depend on
+abstractions.
+
+The revised implementation applies dependency inversion in two places. First, \texttt{OrderService} depends on the \texttt{UserAccess} and \texttt{ProductCatalog} interfaces rather than the concrete service classes. Second, \texttt{UserService}, \texttt{ProductService}, and \texttt{OrderService} use the \texttt{UserRepository}, \texttt{ProductRepository}, and \texttt{OrderRepository} contracts. The current map-based storage is placed in separate in-memory repository classes. A database-backed implementation can be added later without changing the service contracts.
+
+\subsection{Summary of the Review}
+
+\begin{longtable}{p{2.1cm}p{5.2cm}p{6.0cm}}
+\toprule
+\textbf{Principle} & \textbf{Current observation} & \textbf{Suggested improvement}\\
+\midrule
+SRP & Cart operations were moved from \texttt{OrderService} into \texttt{CartService}. The CLI still handles menu flow and terminal interaction. &
+Keep the CLI focused on interaction; move additional presentation helpers out if the interface grows.\\
+\midrule
+OCP & The current payment operation changes an order from pending to paid; there are no external payment providers. &
+Introduce a \texttt{PaymentProcessor} contract when multiple real payment methods are added.\\
+\midrule
+LSP & There is no substantial inheritance hierarchy in the current implementation. &
+Avoid unnecessary inheritance; ensure future implementations respect their parent contracts.\\
+\midrule
+ISP & \texttt{UserAccess} and \texttt{ProductCatalog} expose focused operations for dependent services. &
+Keep interfaces small as new use cases are introduced.\\
+\midrule
+DIP & Services depend on repository contracts; order processing uses \texttt{UserAccess} and \texttt{ProductCatalog}. &
+Add alternative repository implementations without changing business services.\\
+\bottomrule
+\end{longtable}
+
+\section{Refactoring Plan}
+
+The following changes were applied to the Phase 2 Java implementation. The current code remains an in-memory command-line application, but its responsibilities and storage dependencies are more clearly separated.
+
+\begin{enumerate}[leftmargin=1.7em]
+  \item \textbf{Separate cart responsibilities.} Cart creation, item updates, stock checks for cart operations, and cart clearing are handled by \texttt{CartService}, rather than being implemented directly in \texttt{OrderService}.
+  \item \textbf{Introduce repository abstractions.} Added \texttt{UserRepository}, \texttt{ProductRepository}, and \texttt{OrderRepository}, with map-based in-memory implementations.
+  \item \textbf{Use focused service contracts.} Added \texttt{UserAccess}, \texttt{ProductCatalog}, and \texttt{PaymentProcessor}; \texttt{OrderService} now depends on these abstractions instead of concrete service classes.
+  \item \textbf{Introduce a payment contract.} Added \texttt{PaymentProcessor} and \texttt{StatusOnlyPaymentProcessor}; the current implementation changes order status but does not contact a real payment provider.
+  \item \textbf{Keep domain rules close to domain objects.} Validation of
+  quantities, order status transitions, and product stock should remain
+  explicit and testable.
+  \item \textbf{Add automated tests.} Added JUnit tests for checkout, empty-cart rejection, stock restoration after cancellation, and payment status changes.
+\end{enumerate}
+
+\subsection{Example of an Abstraction}
+
+The following interface is part of the revised Phase 2 implementation.
+
+\begin{lstlisting}[style=java,caption={Example repository interface}]
+public interface ProductRepository {
+    Product findById(String productId);
+    List<Product> findAll();
+    void save(Product product);
+}
+\end{lstlisting}
+
+An in-memory implementation can use a map, while a future database
+implementation can use a database connection. The service that needs product
+data can depend on \texttt{ProductRepository} instead of knowing how the data
+is stored.
+
+\begin{lstlisting}[style=java,caption={Example service dependency}]
+public class CatalogService {
+    private final ProductRepository productRepository;
+
+    public CatalogService(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
+
+    public Product getProduct(String productId) {
+        return productRepository.findById(productId);
+    }
+
+    public List<Product> getProducts() {
+        return productRepository.findAll();
+    }
+}
+\end{lstlisting}
+
+This example demonstrates dependency inversion: the service depends on an
+abstraction. It does not, by itself, mean that the current project has already
+been changed to use this design.
+
+\section{Git and GitHub Workflow}
+
+The Phase 2 instructions require a shared GitHub repository, meaningful
+commits, personal branches, feature branches, and pull requests. The intended
+branch structure is:
+
+\begin{center}
+\begin{tikzpicture}[level distance=0.85cm,
+  level 1/.style={sibling distance=5.0cm},
+  level 2/.style={sibling distance=2.3cm},
+  every node/.style={draw, rounded corners, fill=lightblue,
+    font=\small, inner sep=4pt},
+  edge from parent/.style={draw, -{Latex[length=2mm]}}]
+\node {main}
+  child {node {develop}
+    child {node {dorsa-nasiri}
+      child {node {feature/uml-diagrams}}
+      child {node {feature/solid-review}}}
+    child {node {zeynab-raeisi}
+      child {node {feature/checkout-activity}}
+      child {node {feature/documentation}}}
+  };
+\end{tikzpicture}
+\end{center}
+
+The required workflow is:
+\begin{enumerate}[leftmargin=1.7em]
+  \item Each member creates a personal branch from \texttt{develop}.
+  \item Each independent task is developed in a feature branch created from
+  that member's personal branch.
+  \item The feature branch is merged into the same member's personal branch
+  through a pull request.
+  \item After the member's tasks are integrated, a pull request is opened
+  from the personal branch to \texttt{develop}.
+  \item The other member reviews the changes before they are merged into
+  \texttt{develop}.
+  \item After integration and final checks, \texttt{develop} is merged into
+  \texttt{main}.
+\end{enumerate}
+
+Commit messages should be short, written in English, use an imperative verb,
+and follow the required type prefix. Examples include:
+
+\begin{lstlisting}[style=textcode]
+init: create initial project structure
+docs: add class and object diagrams
+docs: add activity diagram
+refactor: separate inventory operations
+refactor: introduce repository interfaces
+test: add checkout validation tests
+docs: update project README
+\end{lstlisting}
+
+The group should insert its actual GitHub repository URL here and verify that the listed branches, commits, reviews, and pull requests exist before submission.
+
+\section{Testing Considerations}
+
+The following cases are important for checking the behavior of the current
+system and any refactored version:
+
+\begin{longtable}{p{4.0cm}p{8.8cm}}
+\toprule
+\textbf{Area} & \textbf{Test case and expected result}\\
+\midrule
+Registration & Register with a new username. The user should be created with the customer role.\\
+Login & Enter an incorrect password. The system should reject the login.\\
+Product stock & Try to add a quantity greater than available stock. The operation should fail.\\
+Cart & Add the same product more than once. The cart should combine the quantities for that product.\\
+Checkout & Try to check out with an empty cart. The operation should fail.\\
+Checkout & Try to check out without a shipping address. The operation should fail.\\
+Checkout & Try to check out when stock is insufficient. The order should not be created.\\
+Payment & Pay an order in the pending state. Its status should become paid.\\
+Cancellation & Cancel a pending order. Its status should become cancelled and the product stock should be restored.\\
+Authorization & A customer should not manage another customer's order. An administrator may manage orders according to the current service logic.\\
+\bottomrule
+\end{longtable}
+
+\section{Limitations and Future Work}
+
+The current application is a course-level prototype. A number of features
+would be needed before it could be used as a real online shop:
+\begin{itemize}[leftmargin=1.5em]
+  \item Persistent storage is needed because the current data is lost when
+  the program stops.
+  \item Passwords should be stored using a secure password-hashing method.
+  The current demonstration compares the entered password directly.
+  \item Monetary values should use \texttt{BigDecimal} rather than
+  \texttt{double} in a production financial application.
+  \item A real payment workflow should communicate with a payment provider
+  and handle success, failure, and duplicate requests.
+  \item More complete authorization, logging, input validation, and automated
+  tests are needed.
+  \item A graphical or web interface could replace the command-line interface
+  in a later version.
+\end{itemize}
+
+These limitations are outside the current in-memory command-line scope, but
+they are important considerations for future development.
+
+\section{Conclusion}
+
+The Online Shop Management System has a clear basic structure consisting of
+a command-line interface, service classes, and domain objects. The UML models
+show how users, products, carts, and orders work together. The checkout
+activity diagram also makes the main validation steps and stock updates clear.
+
+The SOLID review shows that the model classes are generally focused, while
+some service and interface classes could be separated further as the project
+grows. Phase 2 improves this structure by extracting cart operations into \texttt{CartService}, introducing repository interfaces and in-memory adapters, and using focused service contracts. Compilation and a manual integration check confirmed the main checkout, cancellation, and payment flows. The application still uses in-memory data and does not include a real payment gateway or database. The submitted diagrams should be checked against the final repository version.
+
+\appendix
+\section{Source Structure of the Phase 1 Application}
+
+The supplied Java project uses the following package structure:
+
+\begin{lstlisting}[style=textcode]
+org.example
+|-- Main.java
+|-- cli
+|   `-- ConsoleApp.java
+|-- model
+|   |-- Address.java
+|   |-- Cart.java
+|   |-- Order.java
+|   |-- OrderItem.java
+|   |-- OrderStatus.java
+|   |-- Product.java
+|   |-- User.java
+|   `-- UserRole.java
+`-- service
+    |-- CartService.java
+    |-- OrderService.java
+    |-- ProductService.java
+    `-- UserService.java
+|-- repository
+|   |-- UserRepository.java
+|   |-- ProductRepository.java
+|   |-- OrderRepository.java
+|   `-- memory
+|       |-- InMemoryUserRepository.java
+|       |-- InMemoryProductRepository.java
+|       `-- InMemoryOrderRepository.java
+|-- service/api
+|   |-- UserAccess.java
+|   `-- ProductCatalog.java
+\end{lstlisting}
+
+The project is configured for Java 17 and uses Maven. The entry point is
+\texttt{org.example.Main}. The application can be built from the project
+directory with:
+
+\begin{lstlisting}[style=textcode]
+mvn clean package
+java -jar target/shop-1.0-SNAPSHOT.jar
+\end{lstlisting}
+
+The exact generated JAR name depends on the Maven project version and build
+configuration. The command above assumes the supplied \texttt{pom.xml} has
+not been changed.
+
+\section{Submission Checklist}
+
+Before uploading the final submission, the group should verify the following:
+\begin{itemize}[leftmargin=1.5em]
+  \item The PDF contains the five required UML diagrams.
+  \item The diagrams match the final Java source code.
+  \item The Phase 2 refactoring classes and interfaces are included in the repository.
+  \item The GitHub repository contains the source code, diagram source files,
+  final PDF, and a complete \texttt{README.md}.
+  \item The \texttt{main}, \texttt{develop}, and both personal branches exist.
+  \item Feature branches and pull requests follow the required workflow.
+  \item Commit messages follow the specified policy.
+  \item The actual repository URL and an accurate task division are added to the final PDF or README.
+\end{itemize}
+
+\vfill
+\begin{center}
+\textit{End of Report}
+\end{center}
+
+\end{document}
