@@ -13,8 +13,8 @@ public class ProductService implements ProductCatalog {
     private final AtomicInteger nextId = new AtomicInteger(1);
     public ProductService() { this(new InMemoryProductRepository()); }
     public ProductService(ProductRepository products) { this.products = products; }
-    public Product addProduct(String name, String description, double price, int stock) {
-        Product product = new Product("P" + nextId.getAndIncrement(), name, description, price, stock);
+    public Product addProduct(String name, String description, double price, int stock, String category) {
+        Product product = new Product("P" + nextId.getAndIncrement(), name, description, price, stock, category);
         products.save(product);
         return product;
     }
