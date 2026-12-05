@@ -20,9 +20,9 @@ class OrderServiceTest {
         users = new UserService();
         products = new ProductService();
         orders = new OrderService(users, products);
-        customer = users.register("sam", "pass", "sam@example.com",
+        customer = users.register("sam", "pass", "sam@example.com", "09120000003",
                 new Address("1 Main Street", "Tehran", "12345", "Iran"));
-        product = products.addProduct("Book", "A sample book", 12.50, 5);
+        product = products.addProduct("Book", "A sample book", 12.50, 5, "Books");
     }
 
     @Test void checkoutCreatesOrderAndReducesStock() {
