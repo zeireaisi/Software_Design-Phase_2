@@ -35,4 +35,4 @@ java -jar target/shop-1.0-SNAPSHOT.jar
 Add the group's GitHub repository URL here before submission.
 
 ## Scope and limitations
-The current version stores data in memory. Data is lost when the application stops. It does not include a database, a real payment gateway, or production-grade password hashing. These are outside the current course prototype.
+The current version stores data in memory. Data is lost when the application stops. It does not include a database or a real payment gateway. Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes.

@@ -111,8 +111,9 @@ public class ConsoleApp {
         String username = readLine("Username: ");
         String password = readLine("Password: ");
         String email = readLine("Email: ");
+        String phone = readLine("Phone: ");
         Address address = readAddress();
-        currentUser = userService.register(username, password, email, address);
+        currentUser = userService.register(username, password, email, phone, address);
         System.out.println("Registered and logged in as " + currentUser.getUsername() + ".");
     }
 
@@ -122,11 +123,12 @@ public class ConsoleApp {
             System.out.println("No products yet.");
             return;
         }
-        System.out.printf("%-6s %-16s %10s %8s  %s%n", "ID", "Name", "Price", "Stock", "Description");
+        System.out.printf("%-6s %-16s %-12s %10s %8s  %s%n", "ID", "Name", "Category", "Price", "Stock", "Description");
         for (Product product : products) {
-            System.out.printf("%-6s %-16s %10.2f %8d  %s%n",
+            System.out.printf("%-6s %-16s %-12s %10.2f %8d  %s%n",
                     product.getId(),
                     product.getName(),
+                    product.getCategory(),
                     product.getPrice(),
                     product.getStock(),
                     product.getDescription());
@@ -197,9 +199,10 @@ public class ConsoleApp {
         requireAdmin();
         String name = readLine("Name: ");
         String description = readLine("Description: ");
+        String category = readLine("Category: ");
         double price = readDouble("Price: ");
         int stock = readInt("Stock: ");
-        Product product = productService.addProduct(name, description, price, stock);
+        Product product = productService.addProduct(name, description, price, stock, category);
         System.out.println("Added product " + product.getId() + " (" + product.getName() + ").");
     }
 

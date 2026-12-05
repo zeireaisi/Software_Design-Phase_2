@@ -4,10 +4,11 @@ public class Product {
     private final String id;
     private final String name;
     private final String description;
+    private final String category;
     private final double price;
     private int stock;
 
-    public Product(String id, String name, String description, double price, int stock) {
+    public Product(String id, String name, String description, double price, int stock, String category) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("Product id is required");
         }
@@ -20,9 +21,13 @@ public class Product {
         if (stock < 0) {
             throw new IllegalArgumentException("Stock cannot be negative");
         }
+        if (category == null || category.isBlank()) {
+            throw new IllegalArgumentException("Product category is required");
+        }
         this.id = id;
         this.name = name.trim();
         this.description = description == null ? "" : description.trim();
+        this.category = category.trim();
         this.price = price;
         this.stock = stock;
     }
@@ -37,6 +42,10 @@ public class Product {
 
     public String getDescription() {
         return description;
+    }
+
+    public String getCategory() {
+        return category;
     }
 
     public double getPrice() {

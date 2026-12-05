@@ -21,16 +21,18 @@ public class Main {
                 "admin",
                 "admin",
                 "admin@shop.com",
+                "09120000001",
                 new Address("1 Admin Street", "Tehran", "10001", "Iran"));
         userService.register(
                 "alice",
                 "alice",
                 "alice@shop.com",
+                "09120000002",
                 new Address("12 Main Street", "Tehran", "10002", "Iran"));
 
-        productService.addProduct("Laptop", "14-inch notebook", 999.00, 5);
-        productService.addProduct("Mouse", "Wireless mouse", 25.50, 20);
-        productService.addProduct("Keyboard", "Mechanical keyboard", 79.00, 10);
-        productService.addProduct("Headphones", "Noise-cancelling headset", 149.99, 8);
+        productService.addProduct("Laptop", "14-inch notebook", 999.00, 5, "Electronics");
+        productService.addProduct("Mouse", "Wireless mouse", 25.50, 20, "Accessories");
+        productService.addProduct("Keyboard", "Mechanical keyboard", 79.00, 10, "Accessories");
+        productService.addProduct("Headphones", "Noise-cancelling headset", 149.99, 8, "Electronics");
     }
 }

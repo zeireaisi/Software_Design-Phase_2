@@ -17,11 +17,11 @@ public class UserService implements UserAccess {
     public UserService() { this(new InMemoryUserRepository()); }
     public UserService(UserRepository users) { this.users = users; }
 
-    public User register(String username, String password, String email, Address address) {
-        return createUser(username, password, email, UserRole.CUSTOMER, address);
+    public User register(String username, String password, String email, String phone, Address address) {
+        return createUser(username, password, email, phone, UserRole.CUSTOMER, address);
     }
-    public User registerAdmin(String username, String password, String email, Address address) {
-        return createUser(username, password, email, UserRole.ADMIN, address);
+    public User registerAdmin(String username, String password, String email, String phone, Address address) {
+        return createUser(username, password, email, phone, UserRole.ADMIN, address);
     }
     public User login(String username, String password) {
         User user = users.findByUsername(normalize(username)).orElse(null);
@@ -36,11 +36,13 @@ public class UserService implements UserAccess {
         return users.findByUsername(normalize(username))
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
     }
-    private User createUser(String username, String password, String email, UserRole role, Address address) {
+    private User createUser(String username, String password, String email, String phone, UserRole role, Address address) {
         String key = normalize(username);
         if (key.isEmpty()) throw new IllegalArgumentException("Username is required");
         if (users.findByUsername(key).isPresent()) throw new IllegalArgumentException("Username already exists");
-        User user = new User("U" + nextId.getAndIncrement(), username, password, email, role, address);
+        String normalizedPhone = phone == null ? "" : phone.trim();
+        if (users.findByPhone(normalizedPhone).isPresent()) throw new IllegalArgumentException("Phone number already exists");
+        User user = new User("U" + nextId.getAndIncrement(), username, password, email, phone, role, address);
         users.save(user);
         return user;
     }
